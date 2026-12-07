@@ -1,0 +1,19 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="container">
+  <div class="card">
+    <h2>Methodology, System Architecture & Limitations</h2>
+    <p style="margin-top:0.5rem;">
+      <strong>Continuation of Laboratory Activity 10:</strong> This application retains the SQLite + SQLAlchemy <code>User</code> authentication model, Werkzeug password hashing, Flask-WTF CSRF protection, and Flask-Login session enforcement established in Laboratory Activity 10, while decoupling data engineering into <code>analysis/pipeline.py</code>.
+    </p>
+    <ul style="margin:0.8rem 0 0.8rem 1.4rem;">
+      <li><strong>Stage 1–2 (Load & Standardize):</strong> Validates schema integrity, parses ISO timestamps, and coerces sensor strings via <code>pd.to_numeric(..., errors='coerce')</code>.</li>
+      <li><strong>Stage 3–4 (Filter & Clean):</strong> Applies the student-specific filter <code>system_id IN ('RAS_Tank_A', 'RAS_Tank_B')</code>, removes duplicates, drops missing rows, and excludes physically impossible negative concentrations.</li>
+      <li><strong>Stage 5–8 (Analyze, Visualize, Present & Export):</strong> Computes sample statistics (<code>ddof=1</code>), adjusted Fisher-Pearson skewness, $1.5\times\text{IQR}$ outlier flags, and Pearson correlation matrices in NumPy, exporting static PNGs and interactive HTML animations served strictly behind <code>@login_required</code> routes.</li>
+    </ul>
+    <p>
+      <strong>Engineering Limitations:</strong> Observed correlations between $\text{NH}_3$, $\text{NO}_2^-$, and $\text{NO}_3^-$ quantify statistical co-variation in concentration telemetry and do not directly measure microbial nitrification kinetics (e.g., <em>Nitrosomonas</em> or <em>Nitrobacter</em> reaction rates), which would require hydraulic retention time and mass-balance flow telemetry.
+    </p>
+  </div>
+</div>
+{% endblock %}

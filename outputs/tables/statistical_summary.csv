@@ -1,0 +1,4 @@
+metric,mean,min,max
+ammonia_nh3_mg_l,0.0459,0.0165,0.0799
+nitrite_no2_mg_l,0.13,0.0525,0.25
+nitrate_no3_mg_l,14.9864,10.02,20.49

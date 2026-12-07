@@ -1,0 +1,22 @@
+{
+  "topic_id": "AQU-02",
+  "updated_at": "2026-12-05 02:37:56 UTC",
+  "raw_records": 120,
+  "clean_records": 120,
+  "anomalies_addressed": 3,
+  "ammonia_nh3": {
+    "mean": 0.0459,
+    "min": 0.0165,
+    "max": 0.0799
+  },
+  "nitrite_no2": {
+    "mean": 0.13,
+    "min": 0.0525,
+    "max": 0.25
+  },
+  "nitrate_no3": {
+    "mean": 14.9864,
+    "min": 10.02,
+    "max": 20.49
+  }
+}

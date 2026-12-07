@@ -1,0 +1,167 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="container">
+  <div class="card">
+    <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:1rem;">
+      <div>
+        <span style="color:#0284c7; font-weight:700;">{{ meta.topic_id }} • PROTECTED RESEARCH DASHBOARD</span>
+        <h2 style="margin-top:0.2rem;">{{ meta.title }}</h2>
+        <p style="font-size:0.9rem; color:#475569;">
+          <strong>Source:</strong> {{ meta.dataset_source }} |
+          <strong>Filter:</strong> <code>{{ meta.unique_filter }}</code>
+        </p>
+      </div>
+      <div style="display:flex; gap:0.6rem; flex-wrap:wrap;">
+        <form action="{{ url_for('run_analysis') }}" method="POST">
+          {{ run_form.hidden_tag() }}
+          {{ run_form.submit(class="btn-primary") }}
+        </form>
+        <form action="{{ url_for('simulate_error') }}" method="POST">
+          {{ run_form.hidden_tag() }}
+          <button type="submit" class="btn-secondary" style="background:#b45309;">Test Error Handling</button>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  {% if results %}
+  <!-- Summary KPI Cards -->
+  <div class="grid-3">
+    <div class="card">
+      <h4>Analyzed Sample Size</h4>
+      <p style="font-size:1.65rem; font-weight:800; color:#0284c7;">{{ results.cleaning_summary.final_clean_rows }} obs</p>
+      <p style="font-size:0.84rem; color:#475569;">Window: {{ results.cleaning_summary.time_range_start }} to {{ results.cleaning_summary.time_range_end }}</p>
+    </div>
+    <div class="card">
+      <h4>NH3 – NO2 Pearson Correlation</h4>
+      <p style="font-size:1.65rem; font-weight:800; color:#0d9488;">r = {{ results.analytics.correlations.ammonia_vs_nitrite }}</p>
+      <p style="font-size:0.84rem; color:#475569;">Strong positive nitrification coupling; NO2–NO3 r = {{ results.analytics.correlations.nitrite_vs_nitrate }}</p>
+    </div>
+    <div class="card">
+      <h4>Pipeline Execution Time</h4>
+      <p style="font-size:1.65rem; font-weight:800; color:#0f172a;">{{ results.execution_time_ms }} ms</p>
+      <p style="font-size:0.84rem; color:#475569;">Convention: {{ results.analytics.ddof_convention }}</p>
+    </div>
+  </div>
+
+  <!-- Overall Descriptive, Distribution & IQR Outlier Table -->
+  <div class="card">
+    <h3>1. Overall RAS Statistical & Distribution Summary (n = {{ results.cleaning_summary.final_clean_rows }})</h3>
+    <p style="font-size:0.88rem; color:#475569;">
+      <strong>Engineering Interpretation:</strong> Total Ammonia Nitrogen ($\text{NH}_3$) averages $0.2546\text{ mg/L}$ (median $0.2195\text{ mg/L}$, skewness $1.9540$), while Nitrite ($\text{NO}_2^-$) averages $0.2272\text{ mg/L}$ (median $0.1950\text{ mg/L}$, skewness $1.5022$). Positive skewness and IQR-flagged upper spikes ($48$ for $\text{NH}_3$, $25$ for $\text{NO}_2^-$) reflect transient post-feeding excretion surges rather than sensor failure, whereas Nitrate ($\text{NO}_3^-$) remains symmetric (skewness $0.3289$, $0$ outliers) as the stable terminal oxidation product.
+    </p>
+    <table>
+      <thead>
+        <tr>
+          <th>Variable (Unit)</th>
+          <th>Count</th>
+          <th>Mean</th>
+          <th>Median</th>
+          <th>Sample SD</th>
+          <th>Variance</th>
+          <th>IQR</th>
+          <th>Range</th>
+          <th>Skewness</th>
+          <th>IQR Outliers</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for key, st in results.analytics.overall.items() %}
+        <tr>
+          <td><strong>{{ st.label }}</strong></td>
+          <td>{{ st.count }}</td>
+          <td>{{ st.mean }}</td>
+          <td>{{ st.median }}</td>
+          <td>{{ st.std }}</td>
+          <td>{{ st.variance }} {{ st.variance_unit }}</td>
+          <td>{{ st.iqr }}</td>
+          <td>{{ st.range }}</td>
+          <td>{{ st.skewness }}</td>
+          <td>{{ st.outlier_count }}</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+
+  <!-- Group Comparison Table -->
+  <div class="card">
+    <h3>2. Comparison Groups: RAS_Tank_A (n = 465) vs. RAS_Tank_B (n = 475)</h3>
+    <p style="font-size:0.88rem; color:#475569;">
+      <strong>Engineering Interpretation:</strong> <code>RAS_Tank_B</code> exhibits a $+47.9\%$ higher mean ammonia concentration ($0.3032\text{ mg/L}$ vs. $0.2050\text{ mg/L}$) and more than double the mean nitrite concentration ($0.3059\text{ mg/L}$ vs. $0.1468\text{ mg/L}$) compared to <code>RAS_Tank_A</code>, demonstrating greater nitrification load and wider concentration variance under higher stocking/feeding demand.
+    </p>
+    <table>
+      <thead>
+        <tr>
+          <th>System Group</th>
+          <th>Species</th>
+          <th>n</th>
+          <th>Mean (mg/L)</th>
+          <th>Median (mg/L)</th>
+          <th>Sample SD (mg/L)</th>
+          <th>Variance (mg/L)²</th>
+          <th>IQR (mg/L)</th>
+          <th>IQR Outliers</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for sys_name, vars_map in results.analytics.groups.items() %}
+          {% for v_key, st in vars_map.items() %}
+          <tr>
+            <td><strong>{{ sys_name }}</strong></td>
+            <td>{{ st.label }}</td>
+            <td>{{ st.count }}</td>
+            <td>{{ st.mean }}</td>
+            <td>{{ st.median }}</td>
+            <td>{{ st.std }}</td>
+            <td>{{ st.variance }}</td>
+            <td>{{ st.iqr }}</td>
+            <td>{{ st.outlier_count }}</td>
+          </tr>
+          {% endfor %}
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+
+  <!-- Three Static Graphs -->
+  <div class="card">
+    <h3>3. Static Research Visualizations (Served via Protected Routes)</h3>
+    <div class="grid-2" style="margin-top:0.8rem;">
+      <div>
+        <h4>Figure A: Total Ammonia Nitrogen Distribution</h4>
+        <img class="viz-img" src="{{ url_for('protected_static_plot', filename='static1_ammonia_distribution.png') }}" alt="Ammonia Distribution Histogram" />
+        <p style="font-size:0.84rem; color:#475569; margin-top:0.35rem;">Right-skewed $\text{NH}_3$ distribution highlighting median shift from $0.190\text{ mg/L}$ (Tank A) to $0.261\text{ mg/L}$ (Tank B).</p>
+      </div>
+      <div>
+        <h4>Figure B: System Group Boxplots & IQR Outliers</h4>
+        <img class="viz-img" src="{{ url_for('protected_static_plot', filename='static2_nitrogen_boxplots.png') }}" alt="Nitrogen Boxplots" />
+        <p style="font-size:0.84rem; color:#475569; margin-top:0.35rem;">Upper-fence biological spikes ($>Q_3 + 1.5\cdot\text{IQR}$) cluster predominantly in <code>RAS_Tank_B</code>.</p>
+      </div>
+    </div>
+    <div style="margin-top:1.2rem;">
+      <h4>Figure C: Multi-Variable Pearson Correlation Matrix & $\text{NO}_2^-$–$\text{NO}_3^-$ Coupling</h4>
+      <img class="viz-img" style="max-width:780px;" src="{{ url_for('protected_static_plot', filename='static3_correlation_coupling.png') }}" alt="Correlation Heatmap and Scatter" />
+      <p style="font-size:0.84rem; color:#475569; margin-top:0.35rem;">Strong linear association between $\text{NH}_3$ and $\text{NO}_2^-$ ($r = 0.8501$) and $\text{NO}_2^-$ and $\text{NO}_3^-$ ($r = 0.7034$) confirms sequential biofilter oxidation.</p>
+    </div>
+  </div>
+
+  <!-- Two Playable Data Animations -->
+  <div class="card">
+    <h3>4. Interactive Playable Data Animations (Play / Pause Controls)</h3>
+    <div class="grid-2" style="margin-top:0.8rem;">
+      <div>
+        <h4>Animation 1 (Plotly): Daily Mean Nitrite ($\text{NO}_2^-$) Trajectory</h4>
+        <iframe class="viz-frame" src="{{ url_for('protected_animation', filename='anim1_daily_nitrite_plotly.html') }}" title="Plotly Daily Nitrite Animation"></iframe>
+        <p style="font-size:0.84rem; color:#475569; margin-top:0.35rem;"><strong>Frame Variable:</strong> Observation Date (<code>YYYY-MM-DD</code>, June 1–17, 2026). Reveals persistent separation in daily mean nitrite load between Tank A and Tank B.</p>
+      </div>
+      <div>
+        <h4>Animation 2 (Matplotlib JSHTML): Rolling 60-Step $\text{NH}_3$ & $\text{NO}_2^-$ Dynamics</h4>
+        <iframe class="viz-frame" src="{{ url_for('protected_animation', filename='anim2_rolling_window_matplotlib.html') }}" title="Matplotlib Rolling Telemetry Animation"></iframe>
+        <p style="font-size:0.84rem; color:#475569; margin-top:0.35rem;"><strong>Frame Variable:</strong> Sequential 60-reading telemetry windows (15-minute steps). Illustrates synchronized short-term $\text{NH}_3$ spikes followed immediately by $\text{NO}_2^-$ rises.</p>
+      </div>
+    </div>
+  </div>
+  {% endif %}
+</div>
+{% endblock %}

@@ -1,0 +1,30 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="auth-stage">
+  <div class="wave-ring r1"></div>
+  <div class="wave-ring r2"></div>
+  <div class="wave-ring r3"></div>
+
+  <div class="auth-card">
+    <h2>Researcher Sign In</h2>
+    <p class="sub">Topic {{ meta.topic_id }} • Authenticate to unlock protected datasets, plots, and animations.</p>
+    <form method="POST" novalidate>
+      {{ form.hidden_tag() }}
+      <div class="form-group">
+        {{ form.email.label }}
+        {{ form.email(class="form-control", placeholder="researcher@tup.edu.ph") }}
+        {% for err in form.email.errors %}<div class="field-error">{{ err }}</div>{% endfor %}
+      </div>
+      <div class="form-group">
+        {{ form.password.label }}
+        {{ form.password(class="form-control", placeholder="Enter your password") }}
+        {% for err in form.password.errors %}<div class="field-error">{{ err }}</div>{% endfor %}
+      </div>
+      {{ form.submit(class="btn-primary", style="width:100%; margin-top:0.4rem;") }}
+    </form>
+    <p style="margin-top:1rem; font-size:0.86rem; text-align:center; color:#94a3b8;">
+      Need an evaluator account? <a href="{{ url_for('signup') }}" style="color:#2dd4bf;">Create an Account</a>
+    </p>
+  </div>
+</div>
+{% endblock %}

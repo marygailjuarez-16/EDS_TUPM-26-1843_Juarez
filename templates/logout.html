@@ -1,0 +1,16 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="auth-stage">
+  <div class="wave-ring r1"></div>
+  <div class="wave-ring r2"></div>
+
+  <div class="auth-card" style="text-align:center;">
+    <div class="signout-icon">✓</div>
+    <h2>Session Terminated</h2>
+    <p class="sub">
+      You have been securely signed out of the {{ meta.topic_id }} Research Dashboard. Protected routes and visualization endpoints now require fresh authentication.
+    </p>
+    <a href="{{ url_for('login') }}" class="btn-primary" style="width:100%;">Return to Sign In</a>
+  </div>
+</div>
+{% endblock %}

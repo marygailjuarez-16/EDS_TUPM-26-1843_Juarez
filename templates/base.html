@@ -1,0 +1,44 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>{{ meta.topic_id }} | {{ meta.title }}</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}" />
+</head>
+<body>
+  <nav class="navbar">
+    <div class="brand">
+      <span class="badge">{{ meta.topic_id }}</span>
+      RAS Nitrogen Cycle Telemetry Analytics
+    </div>
+    <div class="nav-links">
+      <a href="{{ url_for('home') }}">Home</a>
+      <a href="{{ url_for('about') }}">Methodology</a>
+      {% if current_user.is_authenticated %}
+        <a href="{{ url_for('dashboard') }}">Research Dashboard</a>
+        <a href="{{ url_for('dataset_view') }}">Dataset & Cleaning</a>
+        <form action="{{ url_for('logout') }}" method="POST" style="display:inline;">
+          {{ logout_form.hidden_tag() }}
+          <button type="submit" class="btn-nav-logout">Sign Out ({{ current_user.full_name }})</button>
+        </form>
+      {% else %}
+        <a href="{{ url_for('login') }}">Sign In</a>
+        <a href="{{ url_for('signup') }}">Sign Up</a>
+      {% endif %}
+    </div>
+  </nav>
+
+  {% with messages = get_flashed_messages(with_categories=true) %}
+    {% if messages %}
+      <div class="container" style="margin-bottom:0;">
+        {% for category, message in messages %}
+          <div class="alert alert-{{ category }}">{{ message }}</div>
+        {% endfor %}
+      </div>
+    {% endif %}
+  {% endwith %}
+
+  {% block content %}{% endblock %}
+</body>
+</html>

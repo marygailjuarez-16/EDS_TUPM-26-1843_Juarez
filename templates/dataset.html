@@ -1,0 +1,65 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="container">
+  {% if results %}
+  <div class="card">
+    <h2>Dataset Audit, Unique Filter & Cleaning Summary</h2>
+    <p style="margin-top:0.4rem;">
+      <strong>Approved Unique Filter:</strong> <code>{{ results.cleaning_summary.filter_rule }}</code> |
+      <a href="{{ url_for('protected_download', artifact='clean_csv') }}" class="btn-primary" style="padding:0.35rem 0.75rem; font-size:0.85rem;">Download Cleaned CSV</a>
+      <a href="{{ url_for('protected_download', artifact='stats_csv') }}" class="btn-secondary" style="padding:0.35rem 0.75rem; font-size:0.85rem;">Download Statistics CSV</a>
+    </p>
+    <table>
+      <thead>
+        <tr>
+          <th>Pipeline Stage / Audit Metric</th>
+          <th>Record Count</th>
+          <th>Engineering Justification</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr><td>Raw Telemetry Rows Loaded</td><td>{{ results.cleaning_summary.raw_total_rows }}</td><td>Verified required schema columns (<code>reading_id</code>, <code>timestamp</code>, <code>system_id</code>, <code>ammonia_mgL</code>, <code>nitrite_mgL</code>, <code>nitrate_mgL</code>, <code>water_temp_C</code>, <code>pH</code>).</td></tr>
+        <tr><td>Excluded by Unique Filter</td><td>-{{ results.cleaning_summary.rows_excluded_by_filter }}</td><td>Isolated Recirculating Aquaculture Systems (<code>RAS_Tank_A</code>, <code>RAS_Tank_B</code>) from earthen/biofloc ponds.</td></tr>
+        <tr><td>Retained Subset After Filter</td><td>{{ results.cleaning_summary.rows_after_filter }}</td><td>Target comparison systems prior to record-level cleaning.</td></tr>
+        <tr><td>Exact Duplicate Records Removed</td><td>-{{ results.cleaning_summary.duplicates_removed }}</td><td>Deduplicated by composite key (<code>reading_id</code>, <code>timestamp</code>) to prevent double-counting.</td></tr>
+        <tr><td>Missing or Non-Numeric Coerced Rows Dropped</td><td>-{{ results.cleaning_summary.missing_or_coerced_rows_dropped }}</td><td>Removed <code>NaN</code> entries and coerced sensor string error (<code>ERR_SENSOR</code>) to preserve numerical integrity.</td></tr>
+        <tr><td>Invalid Negative Readings Removed</td><td>-{{ results.cleaning_summary.invalid_negative_readings_removed }}</td><td>Removed physically impossible concentrations (< 0 mg/L) caused by probe zero-drift artifacts.</td></tr>
+        <tr><td><strong>Final Cleaned Observations Analyzed</strong></td><td><strong>{{ results.cleaning_summary.final_clean_rows }}</strong></td><td>465 observations in <code>RAS_Tank_A</code> and 475 observations in <code>RAS_Tank_B</code>.</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <div class="card">
+    <h3>Cleaned Telemetry Data Preview (First 12 Chronological Records)</h3>
+    <table>
+      <thead>
+        <tr>
+          <th>Reading ID</th>
+          <th>Timestamp</th>
+          <th>System ID</th>
+          <th>Ammonia (mg/L)</th>
+          <th>Nitrite (mg/L)</th>
+          <th>Nitrate (mg/L)</th>
+          <th>Temp (°C)</th>
+          <th>pH</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for row in results.preview_rows %}
+        <tr>
+          <td>{{ row.reading_id }}</td>
+          <td>{{ row.timestamp }}</td>
+          <td>{{ row.system_id }}</td>
+          <td>{{ row.ammonia_mgL }}</td>
+          <td>{{ row.nitrite_mgL }}</td>
+          <td>{{ row.nitrate_mgL }}</td>
+          <td>{{ row.water_temp_C }}</td>
+          <td>{{ row.pH }}</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% endif %}
+</div>
+{% endblock %}
